@@ -244,7 +244,7 @@ const run = async () => {
       .insert('City', { name: 'Odessa', countryId: 4 })
       .returning('cityId');
     assert.strictEqual(res1.length, 1);
-    assert.strictEqual(parseInt(res1[0].cityId) > 1, true);
+    assert.strictEqual(parseInt(res1[0].cityId, 10) > 1, true);
 
     const res2 = await db
       .update(
@@ -282,7 +282,7 @@ const run = async () => {
   test('insert/update/delete: auto-returning', async () => {
     const res1 = await db.insert('City', { name: 'Toulouse', countryId: 1 });
     assert.strictEqual(res1.length, 1);
-    assert.strictEqual(parseInt(res1[0].cityId) > 1, true);
+    assert.strictEqual(parseInt(res1[0].cityId, 10) > 1, true);
 
     const res2 = await db.update(
       'City',
@@ -331,13 +331,17 @@ const run = async () => {
   });
 
   test('database.scalar', async () => {
-    const res = await db.scalar('City', ['name'], { name: 'Paris' });
-    assert.strictEqual(res, 'Paris');
+    const res1 = await db.scalar('City', 'name', { name: 'Paris' });
+    assert.strictEqual(res1, 'Paris');
+    const res2 = await db.scalar('City', ['name'], { name: 'Paris' });
+    assert.strictEqual(res2, 'Paris');
   });
 
   test('database.col', async () => {
-    const res = await db.col('City', ['name']);
-    assert.strictEqual(res.constructor.name, 'Array');
+    const res1 = await db.col('City', 'name', { cityId: [1, 8] });
+    assert.deepStrictEqual(res1.sort(), ['Kiev', 'Paris']);
+    const res2 = await db.col('City', ['name'], { cityId: 1 });
+    assert.deepStrictEqual(res2, ['Paris']);
   });
 
   test('database.dict', async () => {
@@ -370,6 +374,69 @@ const run = async () => {
     assert.strictEqual(row.value, value);
 
     await db.delete('Counter', { counterId });
+  });
+
+  test('database.scalar returns undefined for no match', async () => {
+    const res = await db.scalar('City', 'name', { name: 'Atlantis' });
+    assert.strictEqual(res, undefined);
+  });
+
+  test('Statement.scalar returns undefined for no match', async () => {
+    const query = db.sql`
+      SELECT name FROM "City"
+      WHERE "name" = ${'Atlantis'}
+    `;
+    const res = await query.scalar({ Atlantis: 'Atlantis' });
+    assert.strictEqual(res, undefined);
+  });
+
+  test('Statement.count returns 0 for no match', async () => {
+    const query = db.sql`
+      SELECT count(*) FROM "City"
+      WHERE "name" = ${'Atlantis'}
+    `;
+    const res = await query.count({ Atlantis: 'Atlantis' });
+    assert.strictEqual(res, 0);
+  });
+
+  test('database.row for no match', async () => {
+    const res = await db.row('City', { name: 'Atlantis' });
+    assert.strictEqual(res, null);
+  });
+
+  test('query.limit 0', async () => {
+    const res = await db.select('City').limit(0);
+    assert.deepStrictEqual(res, []);
+  });
+
+  test('query rejects empty conditions', async () => {
+    const expected = { name: 'TypeError' };
+    await assert.rejects(db.select('City', {}).then(), expected);
+    const error = await db
+      .select('City', { cityId: undefined })
+      .catch((e) => e);
+    assert.strictEqual(error.name, 'TypeError');
+  });
+
+  test('update with json value', async () => {
+    const data = { port: 8000, hosts: ['a', 'b'] };
+    const name = 'TestJson';
+    await db.insert('Config', { name, data: {} });
+    const [row] = await db.update('Config', { data }, { name });
+    await db.delete('Config', { name });
+    assert.deepStrictEqual(row.data, data);
+  });
+
+  test('Modify.catch works correctly', async () => {
+    const result = await db
+      .insert('City', { name: 'TestCatch', countryId: 1 })
+      .catch((err) => err);
+    assert.strictEqual(result.length, 1);
+    await db.delete('City', { name: 'TestCatch' });
+  });
+
+  test('database.close', async () => {
+    await db.close();
   });
 };
 
