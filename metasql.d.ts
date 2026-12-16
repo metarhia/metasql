@@ -18,7 +18,12 @@ export interface DatabaseConfig {
     log?: (...args: unknown[]) => void;
     error?: (...args: unknown[]) => void;
   };
-  model: Model;
+  logger?: {
+    debug?: (...args: unknown[]) => void;
+    log?: (...args: unknown[]) => void;
+    error?: (...args: unknown[]) => void;
+  };
+  model?: Model;
   max?: number;
   min?: number;
   idleTimeoutMillis?: number;
@@ -49,9 +54,9 @@ export interface ModifyObject {
 }
 
 export class Statement {
-  constructor(db: Database, sql: string, args: unknown[]);
+  constructor(db: Database, sql: string, keys: unknown[]);
 
-  rows(): Promise<RecordData[]>;
+  rows(params?: RecordData): Promise<RecordData[]>;
   row(params?: RecordData): Promise<RecordData | null>;
   scalar(params?: RecordData): Promise<ScalarValue>;
   col(field: string, params?: RecordData): Promise<ScalarValue[]>;
@@ -61,12 +66,6 @@ export class Statement {
     params?: RecordData,
   ): Promise<Record<string, ScalarValue>>;
   count(params?: RecordData): Promise<number>;
-
-  then(
-    onfulfilled?: (value: RecordData[]) => unknown,
-    onrejected?: (reason: unknown) => unknown,
-  ): Promise<unknown>;
-  catch(onrejected?: (reason: unknown) => unknown): Promise<RecordData[]>;
 }
 
 export class Query {
@@ -113,7 +112,7 @@ export class Modify {
 
 export class Database {
   pool: Pool;
-  model: Model;
+  model: Model | null;
   console: Console;
 
   constructor(config: DatabaseConfig);
@@ -180,3 +179,5 @@ export interface CrudPluginResult {
 export interface Plugins {
   crud: (init: CrudPluginInit) => () => CrudPluginResult;
 }
+
+export const plugins: Plugins;

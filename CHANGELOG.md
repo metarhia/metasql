@@ -2,6 +2,19 @@
 
 ## [Unreleased][unreleased]
 
+- Escape identifiers and literals in queries and DDL
+- Pass `limit` and `offset` as query parameters, support `limit(0)`
+- Pass values to `update` as is, without `toString()` (the same as `insert`)
+- Throw `TypeError` for empty records and conditions instead of invalid SQL
+- Return `undefined` from `scalar` if no rows found
+- Select single row in `row` and `scalar` with `LIMIT`
+- Add `Modify.catch`, export `Modify` and `Statement`
+- Return promise from `Database.close`
+- Fix `migrate`: pass database config, close connection on error
+- Fix lost foreign keys if multiple fields refer to the same delayed entity
+- Support `console` without `debug` method
+- Fix .d.ts typings
+
 ## [3.0.0-alpha.4][] - 2025-09-19
 
 - Update dependencies and node.js versions
