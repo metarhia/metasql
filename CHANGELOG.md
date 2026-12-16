@@ -14,6 +14,7 @@
 - Fix lost foreign keys if multiple fields refer to the same delayed entity
 - Support `console` without `debug` method
 - Fix .d.ts typings
+- Update dependencies, remove unused `metavm`
 
 ## [3.0.0-alpha.4][] - 2025-09-19
 
